@@ -1,0 +1,9 @@
+/ {
+	aliases {
+		watchdog0 = &iwdg;
+	};
+};
+
+&iwdg {
+	status = "okay";
+};

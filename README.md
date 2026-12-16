@@ -1,8 +1,9 @@
 # rdws_examples_articles
 
 Exemplos de código dos artigos técnicos de Rafael Dias: a série sobre o projeto rdws, uma
-estação meteorológica com firmware Zephyr e backend próprio, e a série Modern C, sobre a
-evolução da linguagem C e o que ela muda para firmware. Cada pasta acompanha um artigo e traz
+estação meteorológica com firmware Zephyr e backend próprio, a série Modern C, sobre a
+evolução da linguagem C e o que ela muda para firmware, e a série Diagnóstico de firmware em
+campo. Cada pasta acompanha um artigo e traz
 um exemplo mínimo e completo, que compila e roda sozinho.
 
 | Pasta | Artigo | O que tem |
@@ -14,6 +15,7 @@ um exemplo mínimo e completo, que compila e roda sozinho.
 | [modern-c/04-generic-para-firmware](modern-c/04-generic-para-firmware/) | Usando _Generic para criar APIs genéricas em C | Pegadinhas de tipo (int32_t no x86 e no ARM), escrita em registrador, log com formato pelo tipo, serialização, static_assert de tipo e tgmath.h no Cortex-M4 |
 | [modern-c/05-diagnosticos-em-tempo-de-compilacao](modern-c/05-diagnosticos-em-tempo-de-compilacao/) | Diagnósticos em tempo de compilação em C | static_assert, atributos, avisos que o -Wall não liga, erro sob medida e -fanalyzer, cada um conferido por um teste |
 | [modern-c/06-extensoes-do-gcc](modern-c/06-extensoes-do-gcc/) | Extensões do GCC que facilitam a vida no firmware | Atributos, builtins, sintaxe, barreira de compilador rodando de verdade, casos de erro e um `compiler.h` de compatibilidade |
+| [diagnostico-em-campo/caixa-preta](diagnostico-em-campo/caixa-preta/) | A caixa-preta no Zephyr e o artigo sobre watchdog (a publicar) | Handler fatal, asserts e watchdog por thread que gravam um registro e reiniciam a placa, com um comando para cada falha; NUCLEO-L432KC e teste no QEMU |
 
 Instruções de build e teste ficam no README de cada pasta.
 

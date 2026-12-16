@@ -1,7 +1,7 @@
 # Exemplos: volatile não é sincronização
 
-Acompanha o artigo "volatile não é sincronização: usando atomics do C11 em firmware" (link do
-Embarcados quando for publicado).
+Acompanha o artigo [volatile não é sincronização: usando atomics do C11 em firmware](https://embarcados.com.br/volatile-nao-e-sincronizacao-usando-atomics-do-c11-em-firmware/),
+publicado no Embarcados.
 
 | Pasta | O que tem |
 |---|---|

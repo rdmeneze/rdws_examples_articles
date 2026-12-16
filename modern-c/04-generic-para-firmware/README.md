@@ -1,7 +1,7 @@
 # Exemplos: usando _Generic para criar APIs genéricas em C
 
-Acompanha o artigo "Usando _Generic para criar APIs genéricas em C" (link do Embarcados quando
-for publicado).
+Acompanha o artigo [Usando _Generic para criar APIs genéricas em C](https://embarcados.com.br/usando-_generic-para-criar-apis-genericas-em-c/),
+publicado no Embarcados.
 
 | Pasta | O que tem |
 |---|---|

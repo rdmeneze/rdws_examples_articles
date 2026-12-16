@@ -1,7 +1,7 @@
 # Exemplos: diagnósticos em tempo de compilação
 
-Acompanha o artigo "Diagnósticos em tempo de compilação em C" (link do Embarcados quando for
-publicado). Cada arquivo mostra um diagnóstico; o teste confere que ele aparece com a opção certa
+Acompanha o artigo [Diagnósticos em tempo de compilação em C](https://embarcados.com.br/diagnosticos-em-tempo-de-compilacao-em-c/),
+publicado no Embarcados. Cada arquivo mostra um diagnóstico; o teste confere que ele aparece com a opção certa
 e não aparece sem ela.
 
 | Pasta | O que tem |
