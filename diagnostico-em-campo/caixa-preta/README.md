@@ -3,8 +3,9 @@
 Exemplo dos dois primeiros artigos da série "Diagnóstico de firmware em campo" (ainda não
 publicados). Uma falha grava um registro na RAM, a placa reinicia sozinha, e o boot seguinte mostra
 o que aconteceu. O registro é o `emblib_crash_record` da
-[emb_lib](https://github.com/rdmeneze/emb_lib), o mesmo da série
-[Diagnóstico de falhas no Cortex-M](https://embarcados.com.br/por-que-o-meu-firmware-reiniciou-diagnostico-de-hardfault-no-cortex-m/).
+[emb_lib](https://github.com/rdmeneze/emb_lib), o mesmo dos artigos
+[Por que o meu firmware reiniciou?](https://embarcados.com.br/por-que-o-meu-firmware-reiniciou-diagnostico-de-hardfault-no-cortex-m/)
+e [Asserts que sobrevivem ao reset](https://embarcados.com.br/asserts-que-sobrevivem-ao-reset/).
 O CMake baixa a biblioteca na primeira configuração, então é preciso ter rede.
 
 | Arquivo | O que tem |
