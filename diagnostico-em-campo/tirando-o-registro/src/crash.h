@@ -26,9 +26,10 @@ struct crash_evento {
 
 /*
  * Mostra a causa do reset e o registro da falha anterior, se houver, e copia o registro da RAM para
- * a flash. Chamar depois de armazenamento_init()
+ * a flash. Chamar depois de armazenamento_init(). Devolve true se o boot anterior terminou numa
+ * falha: deixou um registro ou foi reiniciado pelo watchdog
  */
-void crash_init(uint32_t boot);
+bool crash_init(uint32_t boot);
 
 /* Lê o evento que espera confirmação, guardado na flash. false se não houver nenhum */
 bool crash_pendente(struct crash_evento *evento);

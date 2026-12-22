@@ -15,6 +15,9 @@ Depois, dois cenários sem confirmação: um reboot com o registro só na flash,
 de novo, e uma segunda falha antes da confirmação da primeira, que fica de fora e sobe o contador
 de falhas perdidas.
 
+Por último, o boot loop: "falha boot" faz a placa falhar em todo boot. O quinto boot tem que esperar
+antes de começar, e enviar durante a espera o registro da primeira falha, com 4 perdidas.
+
 O "falha read" fica de fora: nesta máquina o endereço existe, e a leitura não falha.
 """
 
@@ -32,10 +35,11 @@ CASOS = [
     ("falha div0", "FAULT", r"shell_uart"),
     ("falha assert", "ASSERT", r"falhas\.c:\d+ shell_uart"),
     ("falha stack", "STACK_OVERFLOW", r"recursiva"),
+    # Zera a contagem de falhas seguidas, para a lista não virar um boot loop
+    ("kernel reboot", None, None),
     ("falha hang", "WATCHDOG", r"sensor"),
     ("falha laco", "WATCHDOG", r"sensor"),
     ("falha irqlock", None, None),
-    ("kernel reboot", None, None),
 ]
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -133,6 +137,36 @@ def sem_confirmar(placa, boot):
     return "", boot + 3
 
 
+def boot_loop(placa, boot):
+    """Cinco falhas seguidas, a espera e o envio durante ela. Devolve (erro, boot)."""
+    placa.digitar("kernel reboot")  # começa com a contagem zerada
+    if not placa.esperar(r"\[BOOT\] nenhuma falha registrada\n", 20):
+        return "o boot antes do teste não estava limpo", boot
+    boot += 1
+    falhou = boot
+
+    placa.digitar("falha boot")
+    for n in range(1, 5):
+        if not placa.esperar(rf"falhas seguidas: {n} de 5\n", 20):
+            return f"faltou a falha seguida {n}", boot
+    if not placa.esperar(r"boot loop, 5 falhas seguidas\. O trabalho começa em 10 s\n", 20):
+        return "o quinto boot não esperou", boot
+    m = placa.esperar(r"@REG (\{.*\})\n", 5)
+    r = json.loads(m.group(1)) if m else {}
+    if r.get("boot") != falhou or r.get("perdidas") != 4 or r.get("msg") != "shell_uart":
+        return f"registro errado durante a espera: {r}", boot
+
+    placa.digitar(f"ack {falhou}")
+    placa.digitar("falha boot parar")
+    if not placa.esperar(rf"registro do boot {falhou} confirmado e apagado\n", 5):
+        return "o ack não apagou o registro durante a espera", boot
+    if not placa.esperar(r"fim da espera\n", 15):
+        return "a espera não terminou", boot
+    if not placa.esperar(r"contagem de falhas zerada\n", 35):
+        return "a contagem não foi zerada depois do tempo no ar", boot
+    return "", boot + 5
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -155,6 +189,9 @@ def main():
         erro, boot = sem_confirmar(placa, boot)
         erros += bool(erro)
         print(f"{'ERRO' if erro else 'ok  '} {'sem confirmar':14} {erro}")
+        erro, boot = boot_loop(placa, boot)
+        erros += bool(erro)
+        print(f"{'ERRO' if erro else 'ok  '} {'boot loop':14} {erro}")
     finally:
         placa.p.kill()
     sys.exit(1 if erros else 0)

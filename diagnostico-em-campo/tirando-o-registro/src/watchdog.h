@@ -14,4 +14,7 @@ int watchdog_canal(const char *nome);
 
 void watchdog_alimentar(int canal);
 
+/* Remove o canal, quando a thread deixa de ser vigiada */
+void watchdog_remover(int canal);
+
 #endif

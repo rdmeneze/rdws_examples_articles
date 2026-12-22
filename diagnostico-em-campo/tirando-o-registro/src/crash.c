@@ -161,9 +161,9 @@ static void copiar_para_flash(void)
 	emblib_crash_record_clear(&caixa.registro);
 }
 
-void crash_init(uint32_t boot)
+bool crash_init(uint32_t boot)
 {
-	uint32_t causa;
+	uint32_t causa = 0;
 	uint8_t atual[BUILD_ID_LEN];
 	char texto_atual[2 * BUILD_ID_LEN + 1];
 
@@ -182,6 +182,8 @@ void crash_init(uint32_t boot)
 		       (causa & RESET_WATCHDOG) ? " watchdog" : "");
 	}
 
+	const bool watchdog = (causa & RESET_WATCHDOG) != 0;
+
 	if (!emblib_crash_record_is_valid(&caixa.registro)) {
 		struct crash_evento evento;
 
@@ -191,8 +193,11 @@ void crash_init(uint32_t boot)
 		} else {
 			printk("[BOOT] nenhuma falha registrada\n");
 		}
-		return;
+		return watchdog;
 	}
+
+	/* Um registro antigo, que a flash não aceitou num boot anterior, não conta como falha agora */
+	const bool falhou = watchdog || caixa.boot + 1 == boot;
 
 	char texto[192];
 	string_builder_t sb;
@@ -208,6 +213,7 @@ void crash_init(uint32_t boot)
 	       memcmp(caixa.build, atual, BUILD_ID_LEN) == 0 ? " (esta)" : " (outra build)",
 	       caixa.boot);
 	copiar_para_flash();
+	return falhou;
 }
 
 bool crash_pendente(struct crash_evento *evento)

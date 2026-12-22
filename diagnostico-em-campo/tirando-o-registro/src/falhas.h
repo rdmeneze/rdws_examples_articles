@@ -17,4 +17,7 @@ enum {
 };
 extern atomic_t travar_sensor;
 
+/* Chamada pela thread do sensor ao começar. Depois de "falha boot", falha em todo boot */
+void falhas_no_boot(void);
+
 #endif

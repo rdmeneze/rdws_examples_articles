@@ -32,6 +32,7 @@ add_dependencies(guardar_elf zephyr_final)
 target_include_directories(app PRIVATE ${emb_lib_SOURCE_DIR}/modules)
 target_sources(app PRIVATE
   src/armazenamento.c
+  src/boot_loop.c
   src/build_id.c
   src/crash.c
   src/envio.c

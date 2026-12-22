@@ -92,3 +92,10 @@ void watchdog_alimentar(int canal)
 		(void)task_wdt_feed(canal);
 	}
 }
+
+void watchdog_remover(int canal)
+{
+	if (canal >= 0) {
+		(void)task_wdt_delete(canal);
+	}
+}
