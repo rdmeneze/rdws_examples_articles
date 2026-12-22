@@ -72,8 +72,15 @@ static int cmd_stack(const struct shell *sh, size_t argc, char **argv)
 
 static int cmd_hang(const struct shell *sh, size_t argc, char **argv)
 {
-	atomic_set(&travar_sensor, 1);
-	shell_print(sh, "a thread do sensor vai travar");
+	atomic_set(&travar_sensor, SENSOR_ESPERA);
+	shell_print(sh, "a thread do sensor vai travar esperando");
+	return 0;
+}
+
+static int cmd_laco(const struct shell *sh, size_t argc, char **argv)
+{
+	atomic_set(&travar_sensor, SENSOR_LACO);
+	shell_print(sh, "a thread do sensor vai travar num laço");
 	return 0;
 }
 
@@ -91,7 +98,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_falha,
 	SHELL_CMD(div0, NULL, "Divide por zero", cmd_div0),
 	SHELL_CMD(assert, NULL, "Falha num __ASSERT()", cmd_assert),
 	SHELL_CMD(stack, NULL, "Estoura a pilha de uma thread", cmd_stack),
-	SHELL_CMD(hang, NULL, "Trava a thread do sensor", cmd_hang),
+	SHELL_CMD(hang, NULL, "Trava a thread do sensor numa espera", cmd_hang),
+	SHELL_CMD(laco, NULL, "Trava a thread do sensor num laco", cmd_laco),
 	SHELL_CMD(irqlock, NULL, "Trava o kernel inteiro", cmd_irqlock),
 	SHELL_SUBCMD_SET_END);
 SHELL_CMD_REGISTER(falha, &sub_falha, "Provoca uma falha", NULL);

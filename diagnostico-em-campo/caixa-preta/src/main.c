@@ -11,15 +11,23 @@
 #include "falhas.h"
 #include "watchdog.h"
 
+/* Num sensor de verdade, seria a espera por um bit de "pronto" que nunca liga */
+static __noinline void ler_sensor(void)
+{
+	while (atomic_get(&travar_sensor) == SENSOR_LACO) {
+	}
+}
+
 /* No lugar de um sensor de verdade: trabalha, alimenta o próprio canal e dorme */
 static void sensor(void *a, void *b, void *c)
 {
 	const int canal = watchdog_canal("sensor");
 
 	for (;;) {
-		if (atomic_get(&travar_sensor)) {
+		if (atomic_get(&travar_sensor) == SENSOR_ESPERA) {
 			k_sleep(K_FOREVER);
 		}
+		ler_sensor();
 		watchdog_alimentar(canal);
 		k_sleep(K_SECONDS(1));
 	}

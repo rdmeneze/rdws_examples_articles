@@ -9,7 +9,12 @@
 
 #include <zephyr/sys/atomic.h>
 
-/* Ligado por "falha hang": a thread do sensor para de alimentar o watchdog */
+/* Como a thread do sensor vai travar. Ligado por "falha hang" e "falha laco" */
+enum {
+	SENSOR_NORMAL,
+	SENSOR_ESPERA, /* bloqueada para sempre, como num deadlock */
+	SENSOR_LACO,   /* presa num laço, como esperando um bit que nunca liga */
+};
 extern atomic_t travar_sensor;
 
 #endif

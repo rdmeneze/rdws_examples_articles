@@ -81,10 +81,12 @@ void assert_post_action(const char *file, unsigned int line)
 	k_panic();
 }
 
-void crash_registrar_travamento(const char *canal)
+void crash_registrar_travamento(const char *canal, uint32_t pc, uint32_t lr)
 {
 	emblib_crash_record_t dados = {
 		.reason = EMBLIB_CRASH_WATCHDOG,
+		.pc = pc,
+		.lr = lr,
 		.uptime_s = k_uptime_seconds(),
 	};
 

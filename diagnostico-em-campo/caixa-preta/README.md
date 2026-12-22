@@ -11,7 +11,7 @@ O CMake baixa a biblioteca na primeira configuração, então é preciso ter red
 | Arquivo | O que tem |
 |---|---|
 | [src/crash.c](src/crash.c) | `k_sys_fatal_error_handler()` e `assert_post_action()`, que gravam o registro e reiniciam, e a leitura no boot |
-| [src/watchdog.c](src/watchdog.c) | Um canal do `task_wdt` por thread, que registra quem travou e deixa o watchdog de hardware resetar |
+| [src/watchdog.c](src/watchdog.c) | Um canal do `task_wdt` por thread, que registra quem travou e onde, e deixa o watchdog de hardware resetar |
 | [src/falhas.c](src/falhas.c) | Os comandos do shell que provocam cada falha |
 | [src/main.c](src/main.c) | Uma thread "sensor", que alimenta o próprio canal |
 
@@ -39,7 +39,8 @@ picocom -b 115200 /dev/ttyACM0
 | `falha div0` | Divide por zero | `FAULT`, com PC e LR |
 | `falha assert` | Falha num `__ASSERT()` | `ASSERT`, com arquivo, linha e thread |
 | `falha stack` | Estoura a pilha de uma thread | `STACK_OVERFLOW`, com a thread e sem PC |
-| `falha hang` | Trava a thread "sensor" | `WATCHDOG`, com o canal, depois de até 5 s |
+| `falha hang` | Trava a thread "sensor" numa espera, como num deadlock | `WATCHDOG`, com o canal e um PC dentro do kernel, depois de até 5 s |
+| `falha laco` | Trava a thread "sensor" num laço | `WATCHDOG`, com o canal e o PC do laço, depois de até 5 s |
 | `falha irqlock` | Trava o kernel inteiro | Nenhum: só o watchdog de hardware age |
 | `kernel reboot` | Reinicia a pedido | Nenhum |
 
@@ -48,6 +49,10 @@ Para ir do PC à linha do código:
 ```sh
 arm-zephyr-eabi-addr2line -f -p -e build/zephyr/zephyr.elf 0x<pc>
 ```
+
+O PC do `WATCHDOG` vem do contexto que o kernel salvou na pilha da thread. É um detalhe do port do
+Cortex-M, e não uma API do Zephyr. Por isso o [src/watchdog.c](src/watchdog.c) não compila com
+`CONFIG_USE_SWITCH` ou com a FPU ligada, que mudam o formato desse contexto.
 
 ## Testar sem placa
 

@@ -23,7 +23,8 @@ CASOS = [
     ("falha div0", r'falha anterior.*: FAULT pc=(?!00000000)\w+ .*"shell_uart"'),
     ("falha assert", r'falha anterior.*: ASSERT pc=00000000 .*"falhas\.c:\d+ shell_uart"'),
     ("falha stack", r'falha anterior.*: STACK_OVERFLOW pc=00000000 .*"recursiva"'),
-    ("falha hang", r'falha anterior.*: WATCHDOG .*"sensor"'),
+    ("falha hang", r'falha anterior.*: WATCHDOG pc=(?!00000000)\w+ .*"sensor"'),
+    ("falha laco", r'falha anterior.*: WATCHDOG pc=(?!00000000)\w+ .*"sensor"'),
     ("falha irqlock", r"nenhuma falha registrada"),
     ("kernel reboot", r"nenhuma falha registrada"),
 ]
