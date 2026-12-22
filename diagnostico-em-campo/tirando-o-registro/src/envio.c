@@ -63,9 +63,9 @@ static void montar_linha(const struct crash_evento *ev, char *linha, size_t tama
 
 	snprintf(linha, tamanho,
 		 "{\"dev\":\"%s\",\"boot\":%u,\"build\":\"%s\",\"motivo\":\"%s\",\"pc\":\"%08X\","
-		 "\"lr\":\"%08X\",\"up\":%u,\"msg\":\"%s\"}",
+		 "\"lr\":\"%08X\",\"up\":%u,\"msg\":\"%s\",\"perdidas\":%u}",
 		 dispositivo, ev->boot, build, emblib_crash_reason_str(ev->registro.reason),
-		 ev->registro.pc, ev->registro.lr, ev->registro.uptime_s, msg);
+		 ev->registro.pc, ev->registro.lr, ev->registro.uptime_s, msg, ev->perdidas);
 }
 
 static void enviar(void *a, void *b, void *c)

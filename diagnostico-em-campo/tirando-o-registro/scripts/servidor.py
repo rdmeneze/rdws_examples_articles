@@ -11,7 +11,8 @@
 Mostra tudo o que a placa escreve no console e repassa para ela o que for digitado aqui, como um
 terminal. Cada linha "@REG {...}" é um registro. O script guarda o registro no arquivo, uma linha
 JSON por falha, e só depois responde "ack <boot>". Um registro que já está no arquivo (mesmo
-dispositivo e mesmo boot) não é guardado de novo, mas é confirmado outra vez.
+dispositivo e mesmo boot) não é guardado de novo, mas é confirmado outra vez. A exceção é o contador
+de falhas perdidas: se ele subiu, o script guarda uma linha nova, e vale a última de cada falha.
 
 Modos, para provocar o que numa rede real acontece sem aviso:
   confirma   guarda e confirma (o padrão)
@@ -77,13 +78,13 @@ def digitar(placa, texto):
 
 
 def carregar(arquivo):
-    """Os registros que já estão no arquivo, pela identidade (dispositivo, boot)."""
-    vistos = set()
+    """As falhas que já estão no arquivo: (dispositivo, boot) -> falhas perdidas."""
+    vistos = {}
     if os.path.exists(arquivo):
         with open(arquivo) as f:
             for linha in f:
                 r = json.loads(linha)
-                vistos.add((r["dev"], r["boot"]))
+                vistos[(r["dev"], r["boot"])] = r.get("perdidas", 0)
     return vistos
 
 
@@ -102,12 +103,16 @@ def tratar(placa, texto, args, vistos, sem_ack):
     except (ValueError, KeyError) as erro:
         print(f"[servidor] registro inválido, sem confirmação ({erro})", flush=True)
         return
-    if chave in vistos:
-        print(f"[servidor] boot {chave[1]} já guardado, é uma duplicata", flush=True)
-    else:
+    perdidas = registro.get("perdidas", 0)
+    if chave not in vistos:
         guardar(args.arquivo, registro)
-        vistos.add(chave)
         print(f"[servidor] boot {chave[1]} guardado em {args.arquivo}", flush=True)
+    elif perdidas > vistos[chave]:
+        guardar(args.arquivo, registro)
+        print(f"[servidor] boot {chave[1]} já guardado, perdidas agora {perdidas}", flush=True)
+    else:
+        print(f"[servidor] boot {chave[1]} já guardado, é uma duplicata", flush=True)
+    vistos[chave] = max(perdidas, vistos.get(chave, 0))
 
     if args.modo == "mudo" or (args.modo == "perde-ack" and chave not in sem_ack):
         sem_ack.add(chave)

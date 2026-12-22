@@ -14,6 +14,7 @@
 /* Os identificadores das entradas do NVS */
 enum {
 	ID_BOOT = 1,
+	ID_EVENTO = 2,
 };
 
 static struct nvs_fs nvs;
@@ -53,4 +54,29 @@ uint32_t armazenamento_contar_boot(void)
 	boot++;
 	(void)nvs_write(&nvs, ID_BOOT, &boot, sizeof(boot));
 	return boot;
+}
+
+int armazenamento_guardar_evento(const struct crash_evento *evento)
+{
+	if (!nvs.ready) {
+		return -ENODEV;
+	}
+	const ssize_t n = nvs_write(&nvs, ID_EVENTO, evento, sizeof(*evento));
+
+	/* 0 quer dizer que o conteúdo já era igual, e nada foi escrito */
+	return (n == sizeof(*evento) || n == 0) ? 0 : (n < 0 ? (int)n : -EIO);
+}
+
+bool armazenamento_ler_evento(struct crash_evento *evento)
+{
+	if (!nvs.ready || nvs_read(&nvs, ID_EVENTO, evento, sizeof(*evento)) != sizeof(*evento)) {
+		return false;
+	}
+	/* O registro guardado leva o próprio magic e CRC, e um evento corrompido não sai daqui */
+	return emblib_crash_record_is_valid(&evento->registro);
+}
+
+int armazenamento_apagar_evento(void)
+{
+	return nvs.ready ? nvs_delete(&nvs, ID_EVENTO) : -ENODEV;
 }

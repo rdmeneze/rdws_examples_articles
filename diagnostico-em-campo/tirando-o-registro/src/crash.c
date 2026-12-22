@@ -20,6 +20,7 @@
 #include <zephyr/sys/printk.h>
 #include <zephyr/sys/reboot.h>
 
+#include "armazenamento.h"
 #include "build_id.h"
 #include "emblib_crash_record.h"
 
@@ -123,6 +124,43 @@ void crash_registrar_travamento(const char *canal, uint32_t pc, uint32_t lr)
 	gravar(&dados);
 }
 
+/*
+ * A RAM perde o registro numa queda de energia, e o envio pode demorar. Por isso o registro vai para
+ * a flash logo no boot seguinte, e nunca dentro do handler. A RAM só é limpa depois que a flash
+ * aceitou: se a gravação falhar, o próximo boot tenta de novo.
+ */
+static void copiar_para_flash(void)
+{
+	struct crash_evento evento;
+
+	if (armazenamento_ler_evento(&evento)) {
+		/* Um reset entre a gravação e a limpeza da RAM deixa o mesmo registro nos dois lugares */
+		if (evento.boot != caixa.boot) {
+			evento.perdidas++;
+			if (armazenamento_guardar_evento(&evento) != 0) {
+				printk("[BOOT] flash: não consegui contar a falha perdida\n");
+				return;
+			}
+			printk("[BOOT] o registro do boot %u ainda espera confirmação. Esta falha ficou de "
+			       "fora (%u perdida%s)\n", evento.boot, evento.perdidas,
+			       evento.perdidas > 1 ? "s" : "");
+		}
+	} else {
+		memcpy(evento.build, caixa.build, BUILD_ID_LEN);
+		evento.boot = caixa.boot;
+		evento.perdidas = 0;
+		evento.registro = caixa.registro;
+		const int rc = armazenamento_guardar_evento(&evento);
+
+		if (rc != 0) {
+			printk("[BOOT] flash: erro %d, o registro fica na RAM\n", rc);
+			return;
+		}
+		printk("[BOOT] registro copiado para a flash\n");
+	}
+	emblib_crash_record_clear(&caixa.registro);
+}
+
 void crash_init(uint32_t boot)
 {
 	uint32_t causa;
@@ -145,7 +183,14 @@ void crash_init(uint32_t boot)
 	}
 
 	if (!emblib_crash_record_is_valid(&caixa.registro)) {
-		printk("[BOOT] nenhuma falha registrada\n");
+		struct crash_evento evento;
+
+		if (armazenamento_ler_evento(&evento)) {
+			printk("[BOOT] o registro do boot %u está na flash, esperando confirmação\n",
+			       evento.boot);
+		} else {
+			printk("[BOOT] nenhuma falha registrada\n");
+		}
 		return;
 	}
 
@@ -162,24 +207,20 @@ void crash_init(uint32_t boot)
 	printk("[BOOT] build da falha: %s%s, boot %u\n", build,
 	       memcmp(caixa.build, atual, BUILD_ID_LEN) == 0 ? " (esta)" : " (outra build)",
 	       caixa.boot);
+	copiar_para_flash();
 }
 
 bool crash_pendente(struct crash_evento *evento)
 {
-	if (!emblib_crash_record_is_valid(&caixa.registro)) {
-		return false;
-	}
-	memcpy(evento->build, caixa.build, BUILD_ID_LEN);
-	evento->boot = caixa.boot;
-	evento->registro = caixa.registro;
-	return true;
+	return armazenamento_ler_evento(evento);
 }
 
 bool crash_confirmar(uint32_t boot)
 {
-	if (!emblib_crash_record_is_valid(&caixa.registro) || caixa.boot != boot) {
+	struct crash_evento evento;
+
+	if (!armazenamento_ler_evento(&evento) || evento.boot != boot) {
 		return false;
 	}
-	emblib_crash_record_clear(&caixa.registro);
-	return true;
+	return armazenamento_apagar_evento() == 0;
 }

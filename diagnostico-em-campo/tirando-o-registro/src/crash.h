@@ -13,20 +13,27 @@
 #include "build_id.h"
 #include "emblib_crash_record.h"
 
-/* Uma falha pronta para enviar: o registro, a build que o gravou e o boot em que ela aconteceu */
+/*
+ * Uma falha pronta para enviar: o registro, a build que o gravou, o boot em que ela aconteceu e
+ * quantas falhas vieram depois dela sem poder ser guardadas
+ */
 struct crash_evento {
 	uint8_t build[BUILD_ID_LEN];
 	uint32_t boot;
+	uint32_t perdidas;
 	emblib_crash_record_t registro;
 };
 
-/* Mostra a causa do reset e o registro da falha anterior, se houver. Não apaga o registro */
+/*
+ * Mostra a causa do reset e o registro da falha anterior, se houver, e copia o registro da RAM para
+ * a flash. Chamar depois de armazenamento_init()
+ */
 void crash_init(uint32_t boot);
 
-/* Copia o registro guardado. false se não houver nenhum */
+/* Lê o evento que espera confirmação, guardado na flash. false se não houver nenhum */
 bool crash_pendente(struct crash_evento *evento);
 
-/* Apaga o registro, se ele for o do boot confirmado. false se não for */
+/* Apaga o evento da flash, se ele for o do boot confirmado. false se não for */
 bool crash_confirmar(uint32_t boot);
 
 /* Chamada pelo watchdog. Grava quem parou de responder e onde a thread estava */

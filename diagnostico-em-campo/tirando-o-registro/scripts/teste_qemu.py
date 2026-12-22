@@ -11,6 +11,10 @@ Depois de cada falha, o boot seguinte tem que mostrar o registro e enviá-lo num
 script confere os campos, confirma com "ack <boot>" e espera o registro ser apagado. Na primeira
 falha, ele fica mudo uma vez, para conferir que a linha é enviada de novo.
 
+Depois, dois cenários sem confirmação: um reboot com o registro só na flash, que tem que ser enviado
+de novo, e uma segunda falha antes da confirmação da primeira, que fica de fora e sobe o contador
+de falhas perdidas.
+
 O "falha read" fica de fora: nesta máquina o endereço existe, e a leitura não falha.
 """
 
@@ -88,7 +92,8 @@ def testar(placa, comando, motivo, texto, boot, mudo):
     if not m:
         return "o registro não foi enviado", proximo
     r = json.loads(m.group(1))
-    if r["motivo"] != motivo or r["boot"] != boot or not re.fullmatch(texto, r["msg"]):
+    if (r["motivo"] != motivo or r["boot"] != boot or not re.fullmatch(texto, r["msg"])
+            or r["perdidas"] != 0):
         return f"registro errado: {m.group(1)}", proximo
     if mudo and not placa.esperar(r"@REG (\{.*\})\n", 10):
         return "sem confirmação, o registro não foi enviado de novo", proximo
@@ -97,6 +102,35 @@ def testar(placa, comando, motivo, texto, boot, mudo):
     if not placa.esperar(rf"registro do boot {boot} confirmado e apagado\n", 5):
         return "o ack não apagou o registro", proximo
     return "", proximo
+
+
+def sem_confirmar(placa, boot):
+    """Reboot com o registro pendente na flash, depois uma segunda falha. Devolve (erro, boot)."""
+    placa.digitar("falha div0")
+    if not placa.esperar(r"registro copiado para a flash\n", 20) or \
+            not placa.esperar(r"@REG (\{.*\})\n", 10):
+        return "a primeira falha não foi enviada", boot
+    falhou = boot  # a falha foi neste boot
+
+    placa.digitar("kernel reboot")
+    if not placa.esperar(rf"registro do boot {falhou} está na flash", 20):
+        return "depois do reboot, o registro não estava na flash", boot
+    m = placa.esperar(r"@REG (\{.*\})\n", 10)
+    if not m or json.loads(m.group(1))["boot"] != falhou:
+        return "depois do reboot, o registro não foi enviado de novo", boot
+
+    placa.digitar("falha assert")
+    if not placa.esperar(rf"registro do boot {falhou} ainda espera confirmação.*\(1 perdida\)", 20):
+        return "a segunda falha não foi contada como perdida", boot
+    m = placa.esperar(r"@REG (\{.*\})\n", 10)
+    r = json.loads(m.group(1)) if m else {}
+    if r.get("boot") != falhou or r.get("motivo") != "FAULT" or r.get("perdidas") != 1:
+        return f"registro errado depois da segunda falha: {r}", boot
+
+    placa.digitar(f"ack {falhou}")
+    if not placa.esperar(rf"registro do boot {falhou} confirmado e apagado\n", 5):
+        return "o ack não apagou o registro", boot
+    return "", boot + 3
 
 
 def main():
@@ -118,6 +152,9 @@ def main():
             erros += bool(erro)
             print(f"{'ERRO' if erro else 'ok  '} {comando:14} boot {boot} {erro}")
             boot = proximo
+        erro, boot = sem_confirmar(placa, boot)
+        erros += bool(erro)
+        print(f"{'ERRO' if erro else 'ok  '} {'sem confirmar':14} {erro}")
     finally:
         placa.p.kill()
     sys.exit(1 if erros else 0)

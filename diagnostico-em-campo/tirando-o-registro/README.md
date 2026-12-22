@@ -9,7 +9,12 @@ Exemplo da parte 4 da série "Diagnóstico de firmware em campo" (ainda não pub
 - a placa só apaga o registro quando a confirmação chega. Sem ela, envia de novo, com esperas de
   5, 10, 20, 40 e 60 s;
 - cada falha é identificada pelo dispositivo e pelo número do boot em que aconteceu. O contador de
-  boots fica na flash, com o NVS. Assim o script reconhece uma duplicata.
+  boots fica na flash, com o NVS. Assim o script reconhece uma duplicata;
+- no boot seguinte à falha, antes de enviar, o registro é copiado da RAM para a flash. Assim ele
+  sobrevive a uma queda de energia enquanto espera a confirmação. A RAM só é limpa depois que a
+  flash aceitou a cópia;
+- só um registro espera confirmação por vez. Uma falha nova nesse meio-tempo fica de fora, como na
+  RAM ("a primeira falha vence"), mas sobe um contador de falhas perdidas, enviado junto.
 
 **O canal não é seguro.** Não há autenticação nem criptografia. Qualquer um com acesso à serial lê
 os registros, que expõem endereços e nomes do firmware, e pode confirmar um registro falso, que
@@ -18,8 +23,8 @@ seria apagado. Serve para mostrar o conceito.
 | Arquivo | O que tem |
 |---|---|
 | [src/envio.c](src/envio.c) | A linha `@REG`, as novas tentativas e o comando `ack` |
-| [src/armazenamento.c](src/armazenamento.c) | O NVS na partição `storage` e o contador de boots |
-| [src/crash.c](src/crash.c) | O registro, agora com o boot da falha, e a confirmação que o apaga |
+| [src/armazenamento.c](src/armazenamento.c) | O NVS na partição `storage`, o contador de boots e o registro que espera confirmação |
+| [src/crash.c](src/crash.c) | O registro, agora com o boot da falha, a cópia para a flash e a confirmação que o apaga |
 | [scripts/servidor.py](scripts/servidor.py) | O servidor no PC, que também serve de terminal |
 | [boards/mps2_an385.overlay](boards/mps2_an385.overlay) | A flash simulada do QEMU, guardada numa faixa de RAM que sobrevive ao reset |
 
@@ -57,12 +62,17 @@ Os registros ficam em `registros.jsonl`, uma linha por falha (`--arquivo` muda o
 | `mudo` | Guarda e nunca confirma | A placa envia de novo depois de 5 s, 10 s, 20 s... |
 | `perde-ack` | Guarda e não confirma na primeira vez | O segundo envio chega como duplicata, e o script confirma sem guardar de novo |
 
-Um teste que mostra o registro sobrevivendo a um reset:
+Um teste que mostra o registro sobrevivendo a uma queda de energia:
 
-1. Rode o script com `--modo mudo` e provoque uma falha com `falha div0`.
-2. Depois do primeiro envio, digite `kernel reboot`. O registro continua na RAM.
-3. Pare o script e rode de novo sem `--modo`. No boot seguinte, o registro chega com o mesmo boot,
-   o script o reconhece como duplicata e confirma.
+1. Rode o script com `--modo mudo` e provoque uma falha com `falha div0`. O boot seguinte mostra
+   `registro copiado para a flash` e envia o registro, que fica sem confirmação.
+2. Pare o script, tire o cabo USB da placa e ligue de novo.
+3. Rode o script sem `--modo`. O boot mostra que o registro está na flash, esperando confirmação, e
+   o envia de novo. O script o reconhece como duplicata e confirma.
+
+E um que mostra uma falha perdida: com o script em `--modo mudo`, provoque uma falha e, depois do
+primeiro envio, outra. O boot seguinte diz que a segunda ficou de fora, e o registro enviado continua
+sendo o da primeira, agora com `"perdidas":1`.
 
 ## Testar sem placa
 
@@ -73,6 +83,7 @@ scripts/servidor.py --qemu build-qemu/zephyr/zephyr.elf
 ```
 
 O teste provoca as falhas e confere cada registro enviado, uma nova tentativa sem confirmação e o
-registro apagado depois do `ack`. O `falha read` fica de fora, porque nessa máquina o endereço
+registro apagado depois do `ack`. Depois confere um reboot com o registro só na flash e uma segunda
+falha antes da confirmação da primeira. O `falha read` fica de fora, porque nessa máquina o endereço
 existe. No QEMU, a flash simulada começa vazia a cada execução, e a contagem de boots volta a 1.
 O QEMU não tem identificador de dispositivo, e o campo `dev` sai como `?`.
