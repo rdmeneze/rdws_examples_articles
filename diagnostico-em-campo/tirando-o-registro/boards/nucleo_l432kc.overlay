@@ -1,0 +1,20 @@
+/ {
+	aliases {
+		watchdog0 = &iwdg;
+	};
+
+	/* O último 1 KB da RAM fica para o registro, no mesmo endereço em todas as builds */
+	caixa_preta: memory@2000fc00 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2000fc00 DT_SIZE_K(1)>;
+		zephyr,memory-region = "CaixaPreta";
+	};
+};
+
+&sram0 {
+	reg = <0x20000000 DT_SIZE_K(63)>;
+};
+
+&iwdg {
+	status = "okay";
+};
