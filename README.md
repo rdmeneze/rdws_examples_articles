@@ -16,6 +16,7 @@ um exemplo mínimo e completo, que compila e roda sozinho.
 | [modern-c/05-diagnosticos-em-tempo-de-compilacao](modern-c/05-diagnosticos-em-tempo-de-compilacao/) | Diagnósticos em tempo de compilação em C | static_assert, atributos, avisos que o -Wall não liga, erro sob medida e -fanalyzer, cada um conferido por um teste |
 | [modern-c/06-extensoes-do-gcc](modern-c/06-extensoes-do-gcc/) | Extensões do GCC que facilitam a vida no firmware | Atributos, builtins, sintaxe, barreira de compilador rodando de verdade, casos de erro e um `compiler.h` de compatibilidade |
 | [diagnostico-em-campo/caixa-preta](diagnostico-em-campo/caixa-preta/) | A caixa-preta no Zephyr e o artigo sobre watchdog (a publicar) | Handler fatal, asserts e watchdog por thread que gravam um registro e reiniciam a placa, com um comando para cada falha; NUCLEO-L432KC e teste no QEMU |
+| [diagnostico-em-campo/qual-firmware](diagnostico-em-campo/qual-firmware/) | Qual firmware falhou? (a publicar) | O caixa-preta com o GNU build ID na imagem, o registro em endereço fixo da RAM e um script que guarda cada ELF pelo build ID; NUCLEO-L432KC e teste no QEMU |
 
 Instruções de build e teste ficam no README de cada pasta.
 
